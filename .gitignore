@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 本地生成物（用例 Excel / CSV 输出）
+*.xlsx
+!assets/**/*.xlsx
+out/
+tmp/
