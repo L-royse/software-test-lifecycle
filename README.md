@@ -4,7 +4,7 @@
 
 - 默认语言：中文（术语中英对照）
 - 适用对象：Web / 移动端 / 小程序 / 鸿蒙多端 / 后端 API / 桌面 / SaaS / ToB 私有化 / 数据与 ML / 嵌入式 / LLM 应用
-- 版本：1.3.0（变更记录见 [CHANGELOG.md](CHANGELOG.md)）
+- 版本：1.3.1（变更记录见 [CHANGELOG.md](CHANGELOG.md)）
 
 ## 目录结构
 
@@ -50,7 +50,14 @@ software-test-lifecycle/
 
 ## 安装
 
-把整个 `software-test-lifecycle/` 目录放入所用 Agent 的技能目录（常见位置：项目内 `.opencode/skills/`、用户级 `~/.config/opencode/skills/`；其他工具以各自文档为准）。`SKILL.md` 的 frontmatter 已包含 `name` 与 `description`，目录名与 `name` 保持一致。
+把整个 `software-test-lifecycle/` 目录放入所用 Agent 的技能目录，常见位置：
+
+- **Claude Code**：项目级 `.claude/skills/`，用户级 `~/.claude/skills/`
+- **Trae CN**：用户级 `~/.trae-cn/skills/`（项目级以当前版本官方文档为准）
+- **OpenCode**：项目级 `.opencode/skills/`，用户级 `~/.config/opencode/skills/`
+- 其他工具以各自文档为准
+
+`SKILL.md` 的 frontmatter 已包含 `name` 与 `description`，目录名与 `name` 保持一致（`software-test-lifecycle`），否则 `scripts/validate_skill.py` 会报目录名不一致。
 
 ## 使用方式
 

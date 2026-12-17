@@ -2,8 +2,8 @@
 name: software-test-lifecycle
 description: 软件全流程测试方案设计：从需求分析、风险评估、测试策略与计划、测试用例设计，到环境数据、自动化与 CI/CD、缺陷管理、上线准出、测试报告与复盘的完整方案。只要用户提到测试方案、测试计划、测试策略、测试用例设计、QA 流程、回归测试、验收测试、冒烟测试、上线前测试、性能/接口/安全/兼容性测试规划、自动化测试规划、需求追溯矩阵、准入准出标准、缺陷管理流程，或要求"为某个系统/功能/版本做测试设计"，就一定要使用本技能，即使用户没有说"全流程"或"skill"。Use for test plans, test strategy, test case design, QA process, test automation planning, regression/acceptance/release testing, and requirement traceability for any software (web, mobile, backend/API, desktop, data/ML, embedded, LLM apps).
 metadata:
-  version: 1.3.0
-  updated: 2026-12-16
+  version: 1.3.1
+  updated: 2026-12-17
   language: zh-CN
 ---
 

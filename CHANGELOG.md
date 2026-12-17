@@ -2,6 +2,20 @@
 
 格式参考 Keep a Changelog；版本号遵循 SemVer（内容增补为 MINOR，破坏性重命名为 MAJOR）。
 
+## [1.3.1] - 2026-12-17
+
+脚本健壮性与文档修补：
+
+### Fixed
+- `scripts/gen_test_cases_xlsx.py`：`--sheet-name` 含单引号时统计页公式引用损坏（工作表名未转义）→ 按 Excel 规则将 `'` 转义为 `''`
+- `scripts/gen_test_cases_xlsx.py`：统计页公式硬编码列字母 `$B/$F/$N` → 由 `COLS` 推导，调整用例列顺序不再静默算错
+- `scripts/gen_test_cases_xlsx.py`：`用例编号` 重复不报错 → 输入校验阶段报错并指出重复的两条行号
+- `scripts/gen_test_cases_xlsx.py`：`--sheet-name` 超 31 字符或含 `\ / ? * [ ] :` 时生成的文件异常 → 提前校验并给出可读错误（退出码 2）
+
+### Changed
+- `README.md`：安装路径补充 Claude Code（`.claude/skills/`、`~/.claude/skills/`）与 Trae，并说明目录名须与 `name` 一致
+- `assets/templates/test-case.md`：`用例类型` 列补充“其他”，与脚本下拉选项一致
+
 ## [1.3.0] - 2026-12-16
 
 工程化收尾：

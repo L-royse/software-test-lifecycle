@@ -81,6 +81,7 @@ def load_records(path: str):
 
 def normalize_cases(rows):
     cases = []
+    seen = {}
     for i, r in enumerate(rows, 1):
         r = {(k or "").strip(): ("" if v is None else str(v).strip()) for k, v in r.items()}
         missing_req = [c for c in REQUIRED if not r.get(c)]
@@ -89,6 +90,10 @@ def normalize_cases(rows):
         case = OrderedDict((c, r.get(c, "")) for c in COLS)
         if not case["执行结果"]:
             case["执行结果"] = "未执行"
+        cid = case["用例编号"]
+        if cid in seen:
+            raise ValueError(f"用例编号重复：{cid}（第 {seen[cid]} 条与第 {i} 条）")
+        seen[cid] = i
         cases.append(case)
     return cases
 
@@ -250,7 +255,11 @@ def _write_stats(wb, sheet_name, cases, n_cases):
     title_font = Font(bold=True, size=12)
     hdr_font = Font(bold=True, color=HEADER_FONT)
     hdr_fill = PatternFill("solid", start_color=HEADER_FILL, end_color=HEADER_FILL)
-    q = f"'{sheet_name}'"
+    q = "'" + sheet_name.replace("'", "''") + "'"
+    # 列字母由 COLS 推导，避免调整列顺序后统计公式静默算错
+    P = get_column_letter(COLS.index("优先级") + 1)
+    R = get_column_letter(COLS.index("执行结果") + 1)
+    M = get_column_letter(COLS.index("模块") + 1)
 
     ws["A1"] = "测试用例统计（公式自动计算，口径：通过率 = 通过 ÷ (通过+失败+阻塞)，跳过与未执行不计入分母）"
     ws["A1"].font = title_font
@@ -268,12 +277,12 @@ def _write_stats(wb, sheet_name, cases, n_cases):
     prios = ["P0", "P1", "P2", "P3"]
     for i, p in enumerate(prios, start + 1):
         ws.cell(row=i, column=1, value=p).font = Font(name="Microsoft YaHei")
-        ws.cell(row=i, column=2, value=f'=COUNTIF({q}!$F:$F,$A{i})')
-        ws.cell(row=i, column=3, value=f'=COUNTIFS({q}!$F:$F,$A{i},{q}!$N:$N,"通过")')
-        ws.cell(row=i, column=4, value=f'=COUNTIFS({q}!$F:$F,$A{i},{q}!$N:$N,"失败")')
-        ws.cell(row=i, column=5, value=f'=COUNTIFS({q}!$F:$F,$A{i},{q}!$N:$N,"阻塞")')
-        ws.cell(row=i, column=6, value=f'=COUNTIFS({q}!$F:$F,$A{i},{q}!$N:$N,"跳过")')
-        ws.cell(row=i, column=7, value=f'=COUNTIFS({q}!$F:$F,$A{i},{q}!$N:$N,"未执行")')
+        ws.cell(row=i, column=2, value=f'=COUNTIF({q}!${P}:${P},$A{i})')
+        ws.cell(row=i, column=3, value=f'=COUNTIFS({q}!${P}:${P},$A{i},{q}!${R}:${R},"通过")')
+        ws.cell(row=i, column=4, value=f'=COUNTIFS({q}!${P}:${P},$A{i},{q}!${R}:${R},"失败")')
+        ws.cell(row=i, column=5, value=f'=COUNTIFS({q}!${P}:${P},$A{i},{q}!${R}:${R},"阻塞")')
+        ws.cell(row=i, column=6, value=f'=COUNTIFS({q}!${P}:${P},$A{i},{q}!${R}:${R},"跳过")')
+        ws.cell(row=i, column=7, value=f'=COUNTIFS({q}!${P}:${P},$A{i},{q}!${R}:${R},"未执行")')
         ws.cell(row=i, column=8, value=f'=IFERROR(C{i}/(C{i}+D{i}+E{i}),"-")')
         ws.cell(row=i, column=8).number_format = "0.0%"
 
@@ -302,10 +311,10 @@ def _write_stats(wb, sheet_name, cases, n_cases):
             modules.append(m)
     for i, m in enumerate(modules, m_start + 1):
         ws.cell(row=i, column=1, value=m)
-        ws.cell(row=i, column=2, value=f'=COUNTIF({q}!$B:$B,$A{i})')
-        ws.cell(row=i, column=3, value=f'=COUNTIFS({q}!$B:$B,$A{i},{q}!$N:$N,"通过")')
-        ws.cell(row=i, column=4, value=f'=COUNTIFS({q}!$B:$B,$A{i},{q}!$N:$N,"失败")')
-        ws.cell(row=i, column=5, value=f'=COUNTIFS({q}!$B:$B,$A{i},{q}!$N:$N,"阻塞")')
+        ws.cell(row=i, column=2, value=f'=COUNTIF({q}!${M}:${M},$A{i})')
+        ws.cell(row=i, column=3, value=f'=COUNTIFS({q}!${M}:${M},$A{i},{q}!${R}:${R},"通过")')
+        ws.cell(row=i, column=4, value=f'=COUNTIFS({q}!${M}:${M},$A{i},{q}!${R}:${R},"失败")')
+        ws.cell(row=i, column=5, value=f'=COUNTIFS({q}!${M}:${M},$A{i},{q}!${R}:${R},"阻塞")')
         ws.cell(row=i, column=6, value=f'=IFERROR(C{i}/(C{i}+D{i}+E{i}),"-")')
         ws.cell(row=i, column=6).number_format = "0.0%"
 
@@ -314,9 +323,19 @@ def _write_stats(wb, sheet_name, cases, n_cases):
     return ws
 
 
+def validate_sheet_name(name: str):
+    """Excel 工作表名：1-31 字符，不能含 \\ / ? * [ ] :"""
+    if not name or len(name) > 31:
+        raise ValueError(f"工作表名长度须为 1-31 个字符：{name!r}")
+    bad = [ch for ch in "\\/?*[]:" if ch in name]
+    if bad:
+        raise ValueError(f"工作表名不能包含字符 {' '.join(bad)}：{name!r}")
+
+
 def write_xlsx(cases, rtm_rows, output_path, rtm_auto=True, sheet_name="用例集"):
     from openpyxl import Workbook
 
+    validate_sheet_name(sheet_name)
     wb = Workbook()
     ws = wb.active
     ws.title = sheet_name
@@ -363,6 +382,12 @@ def main(argv=None):
         a, b = write_csv_outputs(cases, rtm_rows, args.output)
         print(f"[CSV] 用例集：{a}；RTM：{b}")
         return 0
+
+    try:
+        validate_sheet_name(args.sheet_name)
+    except ValueError as e:
+        print(f"[错误] 参数无效：{e}", file=sys.stderr)
+        return 2
 
     try:
         write_xlsx(cases, rtm_rows, args.output, rtm_auto, args.sheet_name)
